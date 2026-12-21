@@ -140,12 +140,12 @@
   <div class="page">
     <header class="top">
       <h1>בקלוג · סוכן הטלגרם</h1>
-      <p>8 פריטים פתוחים מתוך 8. הדף נפתח על מה שפתוח בלבד; ההיסטוריה מאחורי המסננים.</p>
+      <p>9 פריטים פתוחים מתוך 9. הדף נפתח על מה שפתוח בלבד; ההיסטוריה מאחורי המסננים.</p>
     </header>
 
     <div class="listbox">
       <div class="listhead">
-        <button class="filter on" data-status="החלטה" aria-pressed="true"><svg class="ico st-decide" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg><span>דורש החלטה</span><span class="ct">8</span></button>
+        <button class="filter on" data-status="החלטה" aria-pressed="true"><svg class="ico st-decide" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg><span>דורש החלטה</span><span class="ct">9</span></button>
         <button class="filter on" data-status="מאושר" aria-pressed="true"><svg class="ico st-approved" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.2 8.2 7.1 10.1 10.9 6.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>מאושר</span><span class="ct">0</span></button>
         <button class="filter on" data-status="הקפאה" aria-pressed="true"><svg class="ico st-parked" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.4 5.6v4.8M9.6 5.6v4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>בהקפאה</span><span class="ct">0</span></button>
         <button class="filter" data-status="קיים" aria-pressed="false"><svg class="ico st-exists" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.9 8.2 7 10.3 11.1 6" fill="none" stroke="var(--canvas)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>קיים</span><span class="ct">0</span></button>
@@ -239,6 +239,22 @@
         <li class="row" data-status="החלטה">
           <svg class="ico st-decide" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
           <div class="body">
+            <h3>כששינוי מועד לתזכורת/דחייה מגיע כטקסט חופשי במקום לחיצה על אחד הכפתורים הקיימים, הדחייה מתבצעת אבל הודעת הכפתורים המקורית נשארת כמו שהייתה</h3>
+            <p class="meta">
+              <code class="ltr">TA-1214-stale-snooze-buttons</code>
+              <span class="sep">·</span><span>התנהגות ותשובות</span>
+              <span class="sep">·</span><span>גודל M</span>
+              <span class="lbl st-decide">דורש החלטה</span>
+            </p>
+            <p class="when"><span class="k">נדע שזה נגמר כש</span>דחייה דרך טקסט חופשי גורמת להודעת הכפתורים המקורית להתעדכן (עריכת הודעה) ולהראות שכבר טופל, במקום להישאר עם כפתורים שכבר לא רלוונטיים</p>
+            <details><summary>רקע והיסטוריה</summary><div class="note"><p><strong>מקור:</strong> בקשת מאור בצ'אט, 14 בדצמבר 2026, אחרי ששלח צילום מסך של המקרה.</p>
+<p><strong>למה:</strong> כשהודעת דחייה/תזכורת יוצאת עם כפתורים קבועים (למשל מחר 09:00 / הערב 20:00 / +1 שעה / זמן אחר), ומאור במקום ללחוץ אחד מהם שולח טקסט חופשי עם מועד אחר (למשל &quot;שבוע הבא ביום שני&quot;), הדחייה בפועל כן מתבצעת נכון. הבעיה היא שהודעת הכפתורים המקורית לא משתקפת: היא נשארת בדיוק כמו שהייתה, עם הכפתורים הישנים שכבר לא רלוונטיים, במקום להתעדכן (עריכת ההודעה) ולהראות שהטיפול כבר קרה דרך הטקסט.</p>
+<p>מאור אישר במפורש שההבנה הזו נכונה.</p></div></details>
+          </div>
+        </li>
+        <li class="row" data-status="החלטה">
+          <svg class="ico st-decide" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+          <div class="body">
             <h3>כישור שנכתב בדיוק למשימה מסוימת לא נמצא בשימוש גם כשהמשימה הזאת קורית</h3>
             <p class="meta">
               <code class="ltr">TA-0827-skills-not-reached-for</code>
@@ -286,7 +302,7 @@
     </div>
 
     <footer>
-      נוצר מהקובץ <code class="ltr">docs/BACKLOG.md</code> בתאריך 15/09/2026.
+      נוצר מהקובץ <code class="ltr">docs/BACKLOG.md</code> בתאריך 14/12/2026.
       אל תערוך את הדף הזה ידנית; ערוך את הבקלוג והרץ מחדש:
       <br><code class="ltr">bun run scripts/backlog-view.ts</code>
     </footer>
