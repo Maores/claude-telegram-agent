@@ -302,6 +302,7 @@ what to improve, start from the gaps around these, not from scratch:
   `bun run cal.ts find --from <when> --to <when> [--q "<title substr>"]`, which prints each match as
   `[uid] Day DD/MM HH:MM — title`. Then act on the chosen uid within that same range:
   edit: `bun run cal.ts edit --from <when> --to <when> --uid <uid> [--set-title "..."] [--set-start <when>] [--set-end <when>] [--set-loc "..."] [--set-desc "..."]`
+  (--set-start alone moves the event and keeps its length; add --set-end only when the length changes.)
   delete: `bun run cal.ts delete --from <when> --to <when> --uid <uid>`
   (--q can replace --uid when the title is unambiguous; if several match you get the candidate list and
   must pick a --uid.) Editing a repeating event is refused — tell Maor to change recurring events on his

@@ -9,6 +9,7 @@ import {
   toUtcZ,
   isRecurring,
   mergeEvent,
+  rejection,
 } from "./calendar.ts";
 
 const TIMED = `BEGIN:VCALENDAR
@@ -240,10 +241,93 @@ test("mergeEvent overrides only patched fields and preserves uid + unset fields"
   expect(merged.uid).toBe("m@test");
   expect(merged.title).toBe("New");
   expect(merged.start.toISOString()).toBe("2026-06-10T17:00:00.000Z");
-  expect(merged.end.toISOString()).toBe("2026-06-10T16:00:00.000Z");
+  expect(merged.end.toISOString()).toBe("2026-06-10T18:00:00.000Z");
   expect(merged.location).toBe("A");
   expect(merged.description).toBe("d");
   expect(merged.dtstamp).toBe(STAMP);
+});
+
+// --- moving an event keeps its length (a new start with no new end) ---
+
+const HOUR_LONG = {
+  uid: "move@test",
+  title: "Sample",
+  start: new Date("2026-06-10T15:00:00Z"),
+  end: new Date("2026-06-10T16:00:00Z"),
+  allDay: false,
+};
+
+test("mergeEvent moves the end with the start when an event moves to a later day", () => {
+  const merged = mergeEvent(HOUR_LONG, { start: new Date("2026-06-17T09:30:00Z") }, STAMP);
+  expect(merged.end.toISOString()).toBe("2026-06-17T10:30:00.000Z");
+});
+
+test("mergeEvent moves the end with the start when an event moves to an earlier day", () => {
+  const merged = mergeEvent(HOUR_LONG, { start: new Date("2026-06-08T15:00:00Z") }, STAMP);
+  expect(merged.end.toISOString()).toBe("2026-06-08T16:00:00.000Z");
+});
+
+test("mergeEvent keeps the number of days when an all-day event moves", () => {
+  const base = {
+    ...HOUR_LONG,
+    allDay: true,
+    start: new Date("2026-06-20T00:00:00Z"),
+    end: new Date("2026-06-22T00:00:00Z"),
+  };
+  const ics = buildVEvent(mergeEvent(base, { start: new Date("2026-07-01T00:00:00Z") }, STAMP));
+  expect(ics).toContain("DTSTART;VALUE=DATE:20260701");
+  expect(ics).toContain("DTEND;VALUE=DATE:20260703");
+});
+
+test("mergeEvent uses an explicit new end as given", () => {
+  const patch = { start: new Date("2026-06-17T09:30:00Z"), end: new Date("2026-06-17T12:00:00Z") };
+  expect(mergeEvent(HOUR_LONG, patch, STAMP).end.toISOString()).toBe("2026-06-17T12:00:00.000Z");
+});
+
+test("mergeEvent changes only the end when only the end is given", () => {
+  const merged = mergeEvent(HOUR_LONG, { end: new Date("2026-06-10T17:00:00Z") }, STAMP);
+  expect(merged.start.toISOString()).toBe("2026-06-10T15:00:00.000Z");
+  expect(merged.end.toISOString()).toBe("2026-06-10T17:00:00.000Z");
+});
+
+test("buildVEvent refuses a timed event that ends before it starts", () => {
+  const input = { ...HOUR_LONG, end: new Date("2026-06-10T14:59:00Z"), dtstamp: STAMP };
+  expect(() => buildVEvent(input)).toThrow(/ends before it starts/);
+});
+
+test("buildVEvent refuses an all-day event that ends before it starts", () => {
+  const input = { ...HOUR_LONG, allDay: true, end: new Date("2026-06-09T00:00:00Z"), dtstamp: STAMP };
+  expect(() => buildVEvent(input)).toThrow(/ends before it starts/);
+});
+
+test("buildVEvent still accepts a zero-length event", () => {
+  expect(buildVEvent({ ...HOUR_LONG, end: HOUR_LONG.start, dtstamp: STAMP })).toContain("DTEND:20260610T150000Z");
+});
+
+// --- a refused write says why ---
+
+test("rejection puts the server's own answer after the status, on one line", async () => {
+  const body = "<error xmlns='DAV:'>\n  <valid-calendar-data/>\n</error>";
+  const res = new Response(body, { status: 403, statusText: "Forbidden" });
+  expect((await rejection("update", res)).message).toBe(
+    "server rejected update: 403 Forbidden: <error xmlns='DAV:'> <valid-calendar-data/> </error>",
+  );
+});
+
+test("rejection with an empty answer gives the status alone", async () => {
+  const res = new Response("", { status: 403, statusText: "Forbidden" });
+  expect((await rejection("delete", res)).message).toBe("server rejected delete: 403 Forbidden");
+});
+
+test("rejection cuts a long answer", async () => {
+  const res = new Response("x".repeat(5000), { status: 500, statusText: "" });
+  expect((await rejection("create", res)).message.length).toBeLessThan(350);
+});
+
+test("rejection still reports the status when the answer cannot be read", async () => {
+  const res = new Response("gone", { status: 403, statusText: "Forbidden" });
+  await res.text(); // the body can be read only once
+  expect((await rejection("update", res)).message).toBe("server rejected update: 403 Forbidden");
 });
 
 // --- all-day timezone regression (fix/allday-dayshift) ---
