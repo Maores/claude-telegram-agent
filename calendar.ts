@@ -223,9 +223,13 @@ export function fmtDate(d: Date): string {
   return String(d.getUTCFullYear()).padStart(4, "0") + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate());
 }
 
-/** Build a complete VCALENDAR/VEVENT iCalendar string. Pure — no network. */
+/** Build a complete VCALENDAR/VEVENT iCalendar string. Throws if the event would end before it
+ *  starts, so such an event is never sent. Pure — no network. */
 export function buildVEvent(input: EventInput): string {
   const { uid, title, start, end, allDay, description, location, dtstamp } = input;
+  const from = allDay ? fmtDate(start) : fmtUTC(start);
+  const to = allDay ? fmtDate(end) : fmtUTC(end);
+  if (to < from) throw new Error(`the event ends before it starts (start ${from}, end ${to})`);
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -236,17 +240,26 @@ export function buildVEvent(input: EventInput): string {
     `DTSTAMP:${fmtUTC(dtstamp)}`,
   ];
   if (allDay) {
-    lines.push(`DTSTART;VALUE=DATE:${fmtDate(start)}`);
-    lines.push(`DTEND;VALUE=DATE:${fmtDate(end)}`);
+    lines.push(`DTSTART;VALUE=DATE:${from}`);
+    lines.push(`DTEND;VALUE=DATE:${to}`);
   } else {
-    lines.push(`DTSTART:${fmtUTC(start)}`);
-    lines.push(`DTEND:${fmtUTC(end)}`);
+    lines.push(`DTSTART:${from}`);
+    lines.push(`DTEND:${to}`);
   }
   lines.push(`SUMMARY:${escapeText(title)}`);
   if (location) lines.push(`LOCATION:${escapeText(location)}`);
   if (description) lines.push(`DESCRIPTION:${escapeText(description)}`);
   lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";
+}
+
+/** The error for a write the server refused: its status plus the start of its own answer, on one
+ *  line, because only the first line of an error reaches the log and the chat. */
+export async function rejection(op: "create" | "update" | "delete", res: Response): Promise<Error> {
+  const body = await res.text().catch(() => "");
+  const reason = body.replace(/\s+/g, " ").trim().slice(0, 300);
+  const status = `${res.status} ${res.statusText ?? ""}`.trim();
+  return new Error(`server rejected ${op}: ${status}${reason ? `: ${reason}` : ""}`);
 }
 
 /** Calendars that can hold events (VEVENT), by display name. */
@@ -293,7 +306,7 @@ export async function createEvent(
   const iCalString = buildVEvent({ ...ev, uid, dtstamp: new Date(nowMs) });
   const res: any = await c.createCalendarObject({ calendar: target, filename: `${uid}.ics`, iCalString });
   if (res && res.ok === false) {
-    throw new Error(`server rejected create: ${res.status} ${res.statusText ?? ""}`.trim());
+    throw await rejection("create", res);
   }
   return { uid, url: res?.url ?? "", calendar: displayName(target) };
 }
@@ -322,13 +335,15 @@ export function isRecurring(raw: string): boolean {
   return /(^|\n)RRULE[:;]/.test(raw);
 }
 
-/** Merge a patch onto an event's fields, keeping the uid and any unset fields. Pure. */
+/** Merge a patch onto an event's fields, keeping the uid and any unset fields. A new start with no
+ *  new end moves the end too, so the event keeps its length. Pure. */
 export function mergeEvent(base: CalEvent, patch: EventPatch, dtstamp: Date): EventInput {
+  const shiftMs = patch.start ? patch.start.getTime() - base.start.getTime() : 0;
   return {
     uid: base.uid,
     title: patch.title ?? base.title,
     start: patch.start ?? base.start,
-    end: patch.end ?? base.end,
+    end: patch.end ?? new Date(base.end.getTime() + shiftMs),
     allDay: patch.allDay ?? base.allDay,
     location: patch.location ?? base.location,
     description: patch.description ?? base.description,
@@ -383,7 +398,7 @@ export async function updateEvent(
     calendarObject: { url: target.url, etag: target.etag, data: iCalString },
   });
   if (res && res.ok === false) {
-    throw new Error(`server rejected update: ${res.status} ${res.statusText ?? ""}`.trim());
+    throw await rejection("update", res);
   }
 }
 
@@ -392,6 +407,6 @@ export async function deleteEvent(target: { url: string; etag?: string }): Promi
   const c = await client();
   const res: any = await c.deleteCalendarObject({ calendarObject: { url: target.url, etag: target.etag } });
   if (res && res.ok === false) {
-    throw new Error(`server rejected delete: ${res.status} ${res.statusText ?? ""}`.trim());
+    throw await rejection("delete", res);
   }
 }
